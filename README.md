@@ -11,13 +11,20 @@ By Fred VanEijk and Cyril Venditti.
 ## How to control the MiSTer Altair8800
 
 - To move the cursor use the directional arrow keys (Left – Right – Up – Down).
+  - Up goes to the top row (the 16 SENSE/DATA/ADDRESS toggles, A15 on the left to A0 on the right).
+  - Down goes to the bottom row (OFF/ON, STOP/RUN, SINGLE STEP, EXAMINE, DEPOSIT, RESET, PROTECT, AUX, AUX).
+  - Left and Right move along the current row.
+  - Use the number row keys, not the keypad.
 
 - Toggle switches
   - SENSE/DATA/ADDRESS
   - OFF/ON
   - STOP/RUN
-    - 1 key - On - up
-    - 2 or 0 key - Off - down
+    - 1 key - up
+    - 2 or 0 key - down
+  - SENSE/DATA/ADDRESS: up is 1 (ON), down is 0 (OFF).
+  - OFF/ON: up is OFF, down is ON.
+  - STOP/RUN: up is STOP, down is RUN.
 
 - Momentary switches
   - SINGLE STEP
@@ -56,11 +63,11 @@ The .rom files in the repository Altair8800_Mister rtl/roms/games directory shou
       Before starting, make sure all the switches are in the down position.
       see: rtl\roms\source\killbits.asm
        
-- SIOEcho (See Serial port section)
+- serialporttest00 (See Serial port section)
 
-      256 bytes to test serial port at port 00/01.
+      Tests the serial port at port 00/01.
       Just echos the character typed on the terminal.
-      see: rtl\roms\source\SIOEcho.asm
+      see: rtl\roms\source\serialporttest00.asm
   
 - StatusLights
 
@@ -84,6 +91,42 @@ The .rom files in the repository Altair8800_Mister rtl/roms/games directory shou
       - 8 ON
       The sense switches control some aspects of initializing the serial port on the Altair8800.
       see: rtl\roms\source\basic4k32.asm
+
+      To run it:
+      - Open the OSD (F12) and use Reset so the panel starts in its default state.
+      - Press Down, then 2 to turn the ON/OFF switch to ON (STOP/RUN stays at STOP).
+      - Load basic4k32.rom with "Load Program".
+      - Press Up (you are on A15), then set the sense switches by pressing:
+        1, Right (15)  1, Right (14)  1, Right (13)  1, Right (12)  1, Right (11)
+        1, Right (10)  Right (9 stays down)  1 (8).
+      - Press Down, then Left twice to reach RESET and tap 1.
+      - Press Left four times to reach STOP/RUN and press 2 for RUN.
+      - Connect a terminal (or use the Local Terminal option, below). BASIC prints MEMORY SIZE?
+
+      Answering the start-up questions (type your answer and press Enter):
+      - MEMORY SIZE?      Enter for all available memory.
+      - TERMINAL WIDTH?   Enter for the default.
+      - WANT SIN?         N  (answer Y to include the function, N to save memory)
+      - WANT RND?         N
+      - WANT SQR?         N
+      BASIC then prints how many bytes are free, "BASIC VERSION 3.2 [4K VERSION]" and OK.
+      Not every question may appear, depending on the amount of memory.
+
+      Using it:
+      - Type commands in upper case (the "Terminal Upper Case" OSD option does this for you).
+      - A line starting with a number is stored as program, e.g. 10 PRINT "HELLO"
+      - RUN runs the program, LIST shows it, NEW clears it.
+      - Direct commands run at once, e.g. PRINT 2+2
+      - _ (underscore, Shift and hyphen) deletes the last character. @ cancels the whole line.
+        The Backspace key does not work in BASIC unless the "Terminal Backspace" OSD option is set to Underscore.
+      - Ctrl+C stops a running program.
+      - Lines are limited to 72 characters.
+
+      Example:
+          10 FOR I=1 TO 10
+          20 PRINT I, I*I
+          30 NEXT I
+          RUN
 
 ## Altair operation
 
@@ -122,6 +165,23 @@ MiSTer Core OSD (F12 or OSD button) :
 
       This will show this document on the Mister display.  Note this option is on the System OSD display.
   
+## Local terminal (no external computer needed)
+
+OSD option "Local Terminal" (default Off). When On, the Altair serial port is connected to an
+on-screen 80x45 text terminal and the keyboard attached to the MiSTer. The Console Port and
+User IO Port selections are ignored while it is On; with it Off nothing changes.
+
+- The screen starts in terminal view. **F10** switches between the terminal and the front panel
+  (needed to flip the RUN/RESET switches; while the terminal is shown the keyboard goes to the
+  Altair, while the front panel is shown it controls the switches as before).
+- Serial settings are the same as the external port (19200 8N1, 6850 at ports 00/01).
+- No local echo: characters are echoed by the program running on the Altair (e.g. serialporttest00, BASIC).
+- "Terminal Upper Case" (default Yes) converts letters to upper case, which Altair BASIC needs.
+- Supported output controls: CR, LF, BS/DEL (cursor left), TAB, FF (clear screen).
+- Ctrl+letter sends the control code. Keys do not auto-repeat.
+- "Terminal Backspace" (default 0x08) sets what the Backspace key sends. Set it to Underscore
+  for Altair BASIC, which deletes a character with _ and ignores 0x08.
+
 ## Serial port
 
  We have implemented a serial port as part of the Altair8800 core.  To use it you need to have an I/O Board v5.5 or later with a USER I/O port.  If you do not have this I/O board you can wire directly to the DE10-Nano.

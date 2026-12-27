@@ -241,6 +241,9 @@ localparam CONF_STR = {
     "F0,ROM,Load Program;",  // S0 enables directory browsing for files with .ROM extension
 	"OA,Enable TurnMon,No,Yes;",
     "OC,Serial Port,Console Port,User IO Port;",  // New serial port selection option
+	"OE,Local Terminal (F10 view),Off,On;",
+	"OF,Terminal Upper Case,Yes,No;",
+	"OG,Terminal Backspace,0x08,Underscore;",
 	"T0,Reset;",
 	"-;",
 	"V,v2.0.",`BUILD_DATE
@@ -282,19 +285,23 @@ wire serial_port_select = status[12];    // 0 = Console Port (UART), 1 = User IO
 // Input pins (USER_IN)
 wire user_rx = USER_IN[0];    // Serial RX from USER_IO port
 
+// local terminal, off by default. when on the serial port goes to the screen and keyboard
+wire local_term = status[14];
+
 // Serial interface routing 
-wire rx = serial_port_select ? user_rx : UART_RXD;
+wire term_tx;
+wire rx = local_term ? term_tx : (serial_port_select ? user_rx : UART_RXD);
 wire tx;
 
 // Serial port output routing
-assign UART_TXD = serial_port_select ? 1'b1 : tx;
+assign UART_TXD = (serial_port_select | local_term) ? 1'b1 : tx;
 assign UART_RTS = 1'b1;  // No flow control - keep RTS disabled
 
 // USER_IO port control - single assignment for all outputs
 assign USER_OUT = {
     4'b1111,        // [6:3] unused - set to 1
     1'b1,           // [2] No RTS - set to 1
-    serial_port_select ? tx : 1'b1,    // [1] TX output
+    (serial_port_select & ~local_term) ? tx : 1'b1,    // [1] TX output
     serial_port_select     // [0] RX input enable
 };
 
@@ -428,6 +435,12 @@ delay
 );
 
 
+wire [10:0] pix_x;
+wire [9:0]  pix_y;
+wire [11:0] term_pixel;
+wire        term_view;
+wire        term_active = local_term & term_view;
+
 /////////////////  FRONT PANEL  //////////////////////////////////
 // 0 to 9 Status
 // 10 to 17 Data
@@ -495,14 +508,36 @@ front_panel front_panel
 	.clk(CLK_VIDEO),
 	.leds_status_in(leds_status),
 	.switches_status(switches_status),
-	.ps2_key(ps2_key),
+	.ps2_key(term_active ? 11'd0 : ps2_key),
 	.vga_r(R),
 	.vga_g(G),
 	.vga_b(B),
 	.vga_hs(HS),
 	.vga_vs(VS),
 	.vga_h_blank(HBlank),
-	.vga_v_blank(VBlank)
+	.vga_v_blank(VBlank),
+	.term_en(term_active),
+	.term_pixel(term_pixel),
+	.pix_x(pix_x),
+	.pix_y(pix_y)
+);
+
+/////////////////  LOCAL TERMINAL  /////////////////////////
+term_console term_console
+(
+	.clk(CLK_50M),
+	.clk_vid(CLK_VIDEO),
+	.reset(reset),
+	.enable(local_term),
+	.upper(~status[15]),
+	.rubout(status[16]),
+	.ps2_key(ps2_key),
+	.term_rx(tx),
+	.term_tx(term_tx),
+	.x(pix_x),
+	.y(pix_y),
+	.pixel(term_pixel),
+	.view(term_view)
 );
 
 
