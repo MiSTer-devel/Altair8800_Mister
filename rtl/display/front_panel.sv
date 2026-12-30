@@ -13,7 +13,12 @@ module front_panel (
   output vga_vs,
   output vga_blank, 
   output vga_h_blank, 
-  output vga_v_blank
+  output vga_v_blank,
+  // local terminal
+  input  term_en,
+  input  [11:0] term_pixel,
+  output [10:0] pix_x,
+  output [9:0]  pix_y
 );
 
 	localparam BACKGROUND_WIDTH = 1280;
@@ -332,9 +337,13 @@ module front_panel (
 		end
 	end
 
-	assign vga_r = {8{pixel_color[11:8]}};
-	assign vga_g = {8{pixel_color[7:4]}};
-	assign vga_b = {8{pixel_color[3:0]}};
+	wire [11:0] out_color = term_en ? term_pixel : pixel_color;
+	assign pix_x = current_x;
+	assign pix_y = current_y;
+
+	assign vga_r = {8{out_color[11:8]}};
+	assign vga_g = {8{out_color[7:4]}};
+	assign vga_b = {8{out_color[3:0]}};
 
 	////////////////////////////////////////////////////////////
 
